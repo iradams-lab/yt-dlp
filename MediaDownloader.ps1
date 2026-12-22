@@ -237,7 +237,9 @@ function Process-VideoList {
             Write-Host '      [3/4] Requesting manual English subtitles and thumbnail (if available)...'
             Write-Host '      [4/4] Embedding available metadata, subtitles, and thumbnail where supported...'
             $template = Join-Path $LinksDir '%(title).180B [%(id)s].%(ext)s'
-            $code = Invoke-YtDlp -Arguments (Get-VideoOptions $template) -Label "Video $index of $($urls.Count): $title" 
+            $args = Get-VideoOptions $template
+            $args += $url
+            $code = Invoke-YtDlp -Arguments $args -Label "Video $index of $($urls.Count): $title"
             if ($code -eq 0) { $script:Counts.VideosDownloaded++; Write-OK 'Video task completed.' }
             else { $script:Counts.Failed++; Write-Fail "yt-dlp returned exit code $code for this video." }
         } catch { $script:Counts.Failed++; Write-Fail $_.Exception.Message }
@@ -273,7 +275,8 @@ function Process-PlaylistList {
             # %(playlist_index)03d keeps the original playlist position, even when prior items already exist.
             $template = Join-Path $folder '%(playlist_index)03d - %(title).160B [%(id)s].%(ext)s'
             $args = Get-VideoOptions $template -PlaylistMode
-            $code = Invoke-YtDlp -Arguments $args -Label "Playlist $index of $($urls.Count): $name" 
+            $args += $url
+            $code = Invoke-YtDlp -Arguments $args -Label "Playlist $index of $($urls.Count): $name"
             if ($code -eq 0) { $script:Counts.PlaylistsProcessed++; Write-OK "Playlist task completed: $name" }
             else { $script:Counts.Failed++; Write-Fail "Playlist '$name' returned exit code $code." }
         } catch { $script:Counts.Failed++; Write-Fail $_.Exception.Message }
@@ -317,6 +320,7 @@ function Process-MusicList {
                 '--output',$template
             )
             # No --extract-audio or --audio-format: keep the best source audio container/extension.
+            $args += $url
             $code = Invoke-YtDlp -Arguments $args -Label "Audio $index of $($urls.Count)"
             if ($code -eq 0) { $script:Counts.MusicDownloaded++; Write-OK 'Audio task completed.' }
             else { $script:Counts.Failed++; Write-Fail "yt-dlp returned exit code $code for this audio item." }
